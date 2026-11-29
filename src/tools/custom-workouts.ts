@@ -1,7 +1,7 @@
 import TonalClient, { type TonalWorkout } from '@dlwiest/ts-tonal-client';
 import { MCPResponse } from '../types/index.js';
 import { TonalMCPError, handleToolError } from '../utils/error-handler.js';
-import { exercisesToSets } from '../utils/workout-conversion.js';
+import { exercisesToSets, formatExerciseSummaryLines } from '../utils/workout-conversion.js';
 import { formatPoundConversions, resolvePoundTargets } from '../utils/pound-targets.js';
 import {
   validateOptionalString,
@@ -141,88 +141,96 @@ export async function assertTitleAvailable(
 }
 
 export async function listCustomWorkouts(client: TonalClient): Promise<MCPResponse> {
-  // Keep list output bounded; name-based lookups page through the complete collection.
-  const customWorkouts = await client.getUserWorkouts(0, WORKOUT_PAGE_SIZE);
-  const hitListingLimit = customWorkouts.length === WORKOUT_PAGE_SIZE;
-  
-  let report = `# 🏗️ Your Custom Workouts\n\n`;
-  report += hitListingLimit
-    ? `Found at least ${customWorkouts.length} custom workouts (showing ${customWorkouts.length}; additional workouts may exist)\n\n`
-    : `Found ${customWorkouts.length} custom workouts\n\n`;
+  try {
+    // Keep list output bounded; name-based lookups page through the complete collection.
+    const customWorkouts = await client.getUserWorkouts(0, WORKOUT_PAGE_SIZE);
+    const hitListingLimit = customWorkouts.length === WORKOUT_PAGE_SIZE;
 
-  if (customWorkouts.length === 0) {
-    report += `No custom workouts found. Create your own workouts on the Tonal!\n`;
+    let report = `# 🏗️ Your Custom Workouts\n\n`;
+    report += hitListingLimit
+      ? `Found at least ${customWorkouts.length} custom workouts (showing ${customWorkouts.length}; additional workouts may exist)\n\n`
+      : `Found ${customWorkouts.length} custom workouts\n\n`;
+
+    if (customWorkouts.length === 0) {
+      report += `No custom workouts found. Create your own workouts on the Tonal!\n`;
+      return {
+        content: [{ type: 'text' as const, text: report }],
+      };
+    }
+
+    // Sort by creation date, most recent first
+    customWorkouts.sort((a, b) =>
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
+    customWorkouts.forEach((workout, index) => {
+      const date = new Date(workout.createdAt).toLocaleDateString();
+      const duration = Math.round(workout.duration / 60);
+
+      report += `## ${index + 1}. ${workout.title}\n`;
+      report += `- **Created**: ${date}\n`;
+      report += `- **Duration**: ${duration} minutes\n`;
+      report += `- **Target**: ${workout.targetArea || 'Not specified'}\n`;
+
+      if (workout.description) {
+        report += `- **Description**: ${workout.description}\n`;
+      }
+
+      report += `- **workoutId**: \`${workout.id}\`\n`;
+      report += `\n`;
+    });
+
+    report += `\n💡 **Tip**: Pass a workout's exact title as workoutName to view, edit, or delete it, or its workoutId when two workouts share a title. Set counts are in get_custom_workout_details.\n`;
+
     return {
       content: [{ type: 'text' as const, text: report }],
     };
+  } catch (error) {
+    return handleToolError(error, 'list_custom_workouts');
   }
-
-  // Sort by creation date, most recent first
-  customWorkouts.sort((a, b) => 
-    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
-
-  customWorkouts.forEach((workout, index) => {
-    const date = new Date(workout.createdAt).toLocaleDateString();
-    const duration = Math.round(workout.duration / 60);
-    
-    report += `## ${index + 1}. ${workout.title}\n`;
-    report += `- **Created**: ${date}\n`;
-    report += `- **Duration**: ${duration} minutes\n`;
-    report += `- **Target**: ${workout.targetArea || 'Not specified'}\n`;
-    
-    if (workout.description) {
-      report += `- **Description**: ${workout.description}\n`;
-    }
-    
-    report += `- **workoutId**: \`${workout.id}\`\n`;
-    report += `\n`;
-  });
-
-  report += `\n💡 **Tip**: Pass a workout's exact title as workoutName to view, edit, or delete it, or its workoutId when two workouts share a title. Set counts are in get_custom_workout_details.\n`;
-
-  return {
-    content: [{ type: 'text' as const, text: report }],
-  };
 }
 
 export async function deleteCustomWorkout(
   client: TonalClient,
   args?: Record<string, unknown>
 ): Promise<MCPResponse> {
-  const resolved = await resolveCustomWorkout(client, args);
-  if ('response' in resolved) {
-    return resolved.response;
-  }
-  const workoutToDelete = resolved.workout;
-
-  if (args?.confirm !== true) {
-    const createdDate = new Date(workoutToDelete.createdAt).toLocaleDateString();
-    // The workout list carries no sets; only the full workout does.
-    const { sets } = await client.getWorkoutById(workoutToDelete.id);
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `# Deletion Preview\n\n- **Title**: ${workoutToDelete.title}\n- **workoutId**: \`${workoutToDelete.id}\`\n- **Created**: ${createdDate}\n- **Sets**: ${sets?.length ?? 0}\n\n**Warning:** This deletion is permanent. Call delete_custom_workout again with \`confirm: true\` to delete this workout.`,
-      }],
-    };
-  }
-
   try {
-    await client.deleteWorkout(workoutToDelete.id);
+    const resolved = await resolveCustomWorkout(client, args);
+    if ('response' in resolved) {
+      return resolved.response;
+    }
+    const workoutToDelete = resolved.workout;
 
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `✅ Successfully deleted workout: **${workoutToDelete.title}**\n\nID: \`${workoutToDelete.id}\``,
-      }],
-    };
+    if (args?.confirm !== true) {
+      const createdDate = new Date(workoutToDelete.createdAt).toLocaleDateString();
+      // The workout list carries no sets; only the full workout does.
+      const { sets } = await client.getWorkoutById(workoutToDelete.id);
+      return {
+        content: [{
+          type: 'text' as const,
+          text: `# Deletion Preview\n\n- **Title**: ${workoutToDelete.title}\n- **workoutId**: \`${workoutToDelete.id}\`\n- **Created**: ${createdDate}\n- **Sets**: ${sets?.length ?? 0}\n\n**Warning:** This deletion is permanent. Call delete_custom_workout again with \`confirm: true\` to delete this workout.`,
+        }],
+      };
+    }
+
+    try {
+      await client.deleteWorkout(workoutToDelete.id);
+
+      return {
+        content: [{
+          type: 'text' as const,
+          text: `✅ Successfully deleted workout: **${workoutToDelete.title}**\n\nID: \`${workoutToDelete.id}\``,
+        }],
+      };
+    } catch (error) {
+      throw new TonalMCPError(
+        `Failed to delete workout: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'DELETE_ERROR',
+        500
+      );
+    }
   } catch (error) {
-    throw new TonalMCPError(
-      `Failed to delete workout: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      'DELETE_ERROR',
-      500
-    );
+    return handleToolError(error, 'delete_custom_workout');
   }
 }
 
@@ -230,88 +238,102 @@ export async function getCustomWorkoutDetails(
   client: TonalClient,
   args?: Record<string, unknown>
 ): Promise<MCPResponse> {
-  const resolved = await resolveCustomWorkout(client, args);
-  if ('response' in resolved) {
-    return resolved.response;
-  }
-  const workout = resolved.workout;
-  
-  // Fetch full workout details
-  const detailedWorkout = await client.getWorkoutById(workout.id);
-  
-  // Get movements to resolve names
-  const movements = await client.getMovements();
-  const movementMap = new Map(movements.map(m => [m.id, m.name]));
-  
-  let report = `# 📋 ${detailedWorkout.title}\n\n`;
-  
-  // Basic info
-  report += `## Overview\n`;
-  report += `- **Created**: ${new Date(detailedWorkout.createdAt).toLocaleDateString()}\n`;
-  report += `- **Duration**: ${Math.round(detailedWorkout.duration / 60)} minutes\n`;
-  report += `- **Target Area**: ${detailedWorkout.targetArea || 'Not specified'}\n`;
-  report += `- **Total Sets**: ${detailedWorkout.sets?.length || 0}\n`;
-  
-  if (detailedWorkout.description) {
-    report += `- **Description**: ${detailedWorkout.description}\n`;
-  }
-  
-  if (detailedWorkout.accessories?.length) {
-    report += `- **Equipment**: ${detailedWorkout.accessories.join(', ')}\n`;
-  }
-  
-  report += `\n`;
-  
-  // Movement breakdown
-  if (detailedWorkout.sets && detailedWorkout.sets.length > 0) {
-    report += `## Workout Structure\n\n`;
-    
-    let currentBlock = -1;
-    detailedWorkout.sets.forEach((set, index) => {
-      // New block indicator
-      if (set.blockNumber !== currentBlock) {
-        currentBlock = set.blockNumber;
-        if (index > 0) report += `\n`;
-        report += `### Block ${currentBlock}\n`;
-      }
-      
-      // Format set info
-      const movementName = movementMap.get(set.movementId) || `Unknown (${set.movementId})`;
-      report += `${index + 1}. **${movementName}**\n`;
-      if (set.prescribedDuration !== undefined) {
-        report += `   - Duration: ${set.prescribedDuration}s`;
-      } else if (set.prescribedReps !== undefined) {
-        report += `   - Reps: ${set.prescribedReps}`;
-      } else {
-        report += `   - Programming not specified`;
-      }
-      
-      if (set.weightPercentage) {
-        report += ` @ ${set.weightPercentage}% weight`;
-      }
-      
-      if (set.warmUp) {
-        report += ` (Warm-up)`;
-      }
-      
-      if (set.dropSet) {
-        report += ` (Drop set)`;
-      }
-      
-      if (set.burnout) {
-        report += ` (Burnout)`;
-      }
-      
-      report += `\n`;
-    });
-  }
-  
-  report += `\n## Workout ID\n`;
-  report += `\`${detailedWorkout.id}\`\n`;
+  try {
+    const resolved = await resolveCustomWorkout(client, args);
+    if ('response' in resolved) {
+      return resolved.response;
+    }
+    const workout = resolved.workout;
 
-  return {
-    content: [{ type: 'text' as const, text: report }],
-  };
+    // Fetch full workout details and movements in parallel
+    const [detailedWorkout, movements] = await Promise.all([
+      client.getWorkoutById(workout.id),
+      client.getMovements(),
+    ]);
+    const movementMap = new Map(movements.map(m => [m.id, m.name]));
+
+    let report = `# 📋 ${detailedWorkout.title}\n\n`;
+
+    // Basic info
+    report += `## Overview\n`;
+    report += `- **Created**: ${new Date(detailedWorkout.createdAt).toLocaleDateString()}\n`;
+    report += `- **Duration**: ${Math.round(detailedWorkout.duration / 60)} minutes\n`;
+    report += `- **Target Area**: ${detailedWorkout.targetArea || 'Not specified'}\n`;
+    report += `- **Total Sets**: ${detailedWorkout.sets?.length || 0}\n`;
+
+    if (detailedWorkout.description) {
+      report += `- **Description**: ${detailedWorkout.description}\n`;
+    }
+
+    if (detailedWorkout.accessories?.length) {
+      report += `- **Equipment**: ${detailedWorkout.accessories.join(', ')}\n`;
+    }
+
+    report += `\n`;
+
+    // Movement breakdown
+    if (detailedWorkout.sets && detailedWorkout.sets.length > 0) {
+      report += `## Workout Structure\n\n`;
+
+      let currentBlock = -1;
+      detailedWorkout.sets.forEach((set, index) => {
+        // New block indicator
+        if (set.blockNumber !== currentBlock) {
+          currentBlock = set.blockNumber;
+          if (index > 0) report += `\n`;
+          report += `### Block ${currentBlock}\n`;
+        }
+
+        // Format set info
+        const movementName = movementMap.get(set.movementId) || `Unknown (${set.movementId})`;
+        report += `${index + 1}. **${movementName}**\n`;
+        if (set.prescribedDuration !== undefined) {
+          report += `   - Duration: ${set.prescribedDuration}s`;
+        } else if (set.prescribedReps !== undefined) {
+          report += `   - Reps: ${set.prescribedReps}`;
+        } else {
+          report += `   - Programming not specified`;
+        }
+
+        if (set.weightPercentage) {
+          report += ` @ ${set.weightPercentage}% weight`;
+        }
+
+        if (set.warmUp) {
+          report += ` (Warm-up)`;
+        }
+        if (set.dropSet) {
+          report += ` (Drop set)`;
+        }
+        if (set.burnout) {
+          report += ` (Burnout)`;
+        }
+        if (set.spotter) {
+          report += ` (Spotter)`;
+        }
+        if (set.eccentric) {
+          report += ` (Eccentric)`;
+        }
+        if (set.chains) {
+          report += ` (Chains)`;
+        }
+        if (set.flex) {
+          report += ` (Smart Flex)`;
+        }
+
+        report += `\n`;
+      });
+    }
+
+    report += `\n## Workout ID\n`;
+    report += `\`${detailedWorkout.id}\`\n`;
+
+    return {
+      content: [{ type: 'text' as const, text: report }],
+    };
+  } catch (error) {
+    return handleToolError(error, 'get_custom_workout_details');
+  }
 }
 
 export async function createWorkout(
@@ -341,31 +363,7 @@ export async function createWorkout(
     report += `**Workout ID:** ${workout.id}\n`;
     report += `**Estimated Duration:** ${Math.round(workout.duration / 60)} minutes\n\n`;
     report += `## Exercises (${exercises.length} total)\n\n`;
-
-    exercises.forEach((exercise, index) => {
-      const setDetails = Array.isArray(exercise.setDetails) ? exercise.setDetails : undefined;
-      const setCount =
-        setDetails?.length ??
-        (typeof exercise.sets === 'number' ? exercise.sets : 0);
-      report += `${index + 1}. **${exercise.movementName}** - ${setCount} set${setCount === 1 ? '' : 's'}`;
-
-      if (setDetails) {
-        report += ` with per-set programming`;
-      } else if (typeof exercise.duration === 'number') {
-        report += ` × ${exercise.duration}s`;
-      } else if (typeof exercise.reps === 'number') {
-        report += ` × ${exercise.reps} reps`;
-      }
-
-      if (typeof exercise.weight === 'number') {
-        report += ` @ ${exercise.weight}%`;
-      }
-      if (exercise.isWarmup === true) {
-        report += ` (Warmup)`;
-      }
-      report += `\n`;
-    });
-
+    report += formatExerciseSummaryLines(exercises);
     report += formatPoundConversions(conversions);
     report += `\n_Your workout has been saved and is ready to use on your Tonal!_\n`;
 

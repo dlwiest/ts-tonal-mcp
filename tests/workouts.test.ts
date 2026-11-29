@@ -126,3 +126,20 @@ test('reports zero averages rather than NaN when every recent activity is import
   assert.match(text, /Average Time Under Tension: 0 minutes/);
   assert.doesNotMatch(text, /NaN/);
 });
+
+test('sorts activity summaries newest first and rejects non-integer limits', async () => {
+  const older = { ...ACTIVITY, id: 'older', name: 'Older Workout', timestamp: '2026-02-20T12:00:00Z' };
+  const newer = { ...ACTIVITY, id: 'newer', name: 'Newer Workout', timestamp: '2026-02-25T12:00:00Z' };
+
+  const text = reportText(await getRecentWorkouts(fakeClient({
+    getActivitySummaries: async () => [older, newer],
+  }), { limit: 1 }));
+  assert.match(text, /\*\*Newer Workout\*\*/);
+  assert.doesNotMatch(text, /\*\*Older Workout\*\*/);
+
+  const badLimit = await getRecentWorkouts(fakeClient({
+    getActivitySummaries: async () => [ACTIVITY],
+  }), { limit: 1.5 });
+  assert.equal(badLimit.isError, true);
+  assert.match(reportText(badLimit), /limit must be a positive integer/);
+});

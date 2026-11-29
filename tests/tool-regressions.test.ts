@@ -206,6 +206,41 @@ test('custom workout details render stored 1-based block headings unchanged', as
   ]);
 });
 
+test('custom workout details render all training modes including spotter, eccentric, chains, and flex', async () => {
+  const modeSet: TonalWorkoutEstimateSet = {
+    blockStart: true,
+    movementId: 'bench',
+    prescribedReps: 8,
+    repetition: 1,
+    repetitionTotal: 1,
+    blockNumber: 1,
+    burnout: true,
+    spotter: true,
+    eccentric: true,
+    chains: true,
+    flex: true,
+    warmUp: false,
+    weightPercentage: 80,
+    setGroup: 1,
+    round: 1,
+    description: '',
+    dropSet: false,
+  };
+  const detailedWorkout = workout('mode-workout', 'Modes Workout', {
+    sets: [modeSet] as TonalWorkout['sets'],
+  });
+  const client = tonalClient({
+    getUserWorkouts: async () => [detailedWorkout],
+    getWorkoutById: async () => detailedWorkout,
+    getMovements: async () => [BENCH_MOVEMENT],
+  });
+
+  const text = responseText(await getCustomWorkoutDetails(client, { workoutName: 'Modes Workout' }));
+  for (const label of ['(Burnout)', '(Spotter)', '(Eccentric)', '(Chains)', '(Smart Flex)']) {
+    assert.ok(text.includes(label), `expected ${label} in details output`);
+  }
+});
+
 function responseText(response: { content: Array<{ type: string; text?: string }> }): string {
   const [content] = response.content;
   assert.ok(content && content.type === 'text' && typeof content.text === 'string');

@@ -31,11 +31,13 @@ export TONAL_USERNAME="your_email@example.com"
 export TONAL_PASSWORD="your_password"
 ```
 
-Or create a `.env` file:
-```env
-TONAL_USERNAME=your_email@example.com
-TONAL_PASSWORD=your_password
+Or pass a `.env` file via Node 20+'s built-in loader:
+```bash
+node --env-file=.env dist/index.js
 ```
+
+Optional environment variables:
+- `MCP_CACHE_DIR`: override where `@dlwiest/ts-tonal-client` stores cached movements, library indexes, and completed workout activities (defaults to `$XDG_CACHE_HOME/ts-tonal-client` or `~/.cache/ts-tonal-client`).
 
 ## Usage
 
@@ -74,7 +76,7 @@ See [`hermes-tonal`](https://github.com/dlwiest/hermes-tonal) for the complete r
 
 ### Remote (HTTP) Deployment
 
-Set `MCP_TRANSPORT=http` to serve MCP over Streamable HTTP instead of stdio. The server listens on `PORT` (default `8080`) at `/mcp`, with a `/health` endpoint for health checks. `MCP_AUTH_TOKEN` is required in this mode, and clients must send it as `Authorization: Bearer <token>`.
+Set `MCP_TRANSPORT=http` to serve MCP over Streamable HTTP instead of stdio. The server listens on `HOST` (default `0.0.0.0`) and `PORT` (default `8080`) at `/mcp`, with a `/health` endpoint for health checks. `MCP_AUTH_TOKEN` is required in this mode, and clients must send it as `Authorization: Bearer <token>`.
 
 ```bash
 MCP_TRANSPORT=http MCP_AUTH_TOKEN=$(openssl rand -hex 32) npm start
@@ -207,7 +209,7 @@ Thanks to the registry pattern, adding new tools is straightforward:
 
 ## Protocol
 
-This server uses the Model Context Protocol (MCP) over stdio for communication. It's compatible with:
+This server uses the Model Context Protocol (MCP) over stdio (default) or Streamable HTTP (`MCP_TRANSPORT=http`). It's compatible with:
 
 - ✅ Claude Desktop
 - ✅ Claude Code
@@ -215,9 +217,9 @@ This server uses the Model Context Protocol (MCP) over stdio for communication. 
 
 ## Security
 
-- Credentials are handled securely via environment variables
-- Movement metadata is cached locally for up to 24 hours; credentials are not stored or logged
-- All communication with Tonal's API uses the official client library
+- Credentials are handled via environment variables and are not written to disk or logged
+- Movement and guided-library catalogs are cached locally for 24 hours, and completed workout activities are cached permanently (override the directory with `MCP_CACHE_DIR`)
+- All communication with Tonal's API goes through [`@dlwiest/ts-tonal-client`](https://github.com/dlwiest/ts-tonal-client) (an unofficial community client)
 
 ## Dependencies
 

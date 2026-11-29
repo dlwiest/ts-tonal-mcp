@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { toolsRegistry } from '../src/tools/registry.js';
+import { allTools, toolsRegistry } from '../src/tools/registry.js';
 
 test('both new tools are registered and annotated read-only', () => {
   for (const name of ['get_goal_metrics', 'estimate_workout_duration']) {
@@ -63,4 +64,18 @@ test('all exercise schemas accept boolean training modes', () => {
       assert.equal(properties[mode]?.type, 'boolean', `${name} must accept ${mode}`);
     }
   }
+});
+
+test('README tool table and stated tool count stay in sync with the registry', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const countMatch = readme.match(/The server provides (\d+) tools/);
+  assert.ok(countMatch, 'README must state the tool count');
+  assert.equal(Number(countMatch[1]), allTools.length);
+
+  const tableNames = Array.from(
+    readme.matchAll(/^\|\s*`([a-z0-9_]+)`\s*\|/gm),
+    match => match[1]
+  ).sort();
+  const registeredNames = allTools.map(tool => tool.name).sort();
+  assert.deepEqual(tableNames, registeredNames);
 });

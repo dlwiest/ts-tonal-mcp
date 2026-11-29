@@ -28,7 +28,10 @@ export class TonalService {
   private async login(username: string, password: string): Promise<TonalClient> {
     console.error('Initializing Tonal client...');
     try {
-      const client = await TonalClient.create({ username, password });
+      const cacheDir = process.env.MCP_CACHE_DIR?.trim() || undefined;
+      const client = await TonalClient.create(
+        cacheDir ? { username, password, cacheDir } : { username, password }
+      );
       this.rejectedLogin = null;
       console.error('Tonal client initialized successfully');
       return client;

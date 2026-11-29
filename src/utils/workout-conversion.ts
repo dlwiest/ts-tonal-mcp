@@ -22,6 +22,47 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Formats a numbered Markdown summary of exercises shared by create_workout and
+ * estimate_workout_duration. When setDetails is present, an exercise-level weight is
+ * labelled "where unspecified" unless every set overrides it.
+ */
+export function formatExerciseSummaryLines(
+  exercises: Array<{ movementName: string; [key: string]: unknown }>
+): string {
+  let output = '';
+  exercises.forEach((exercise, index) => {
+    const setDetails = Array.isArray(exercise.setDetails) ? exercise.setDetails : undefined;
+    const setCount =
+      setDetails?.length ??
+      (typeof exercise.sets === 'number' ? exercise.sets : 0);
+    output += `${index + 1}. **${exercise.movementName}** - ${setCount} set${setCount === 1 ? '' : 's'}`;
+
+    if (setDetails) {
+      output += ` with per-set programming`;
+    } else if (typeof exercise.duration === 'number') {
+      output += ` × ${exercise.duration}s`;
+    } else if (typeof exercise.reps === 'number') {
+      output += ` × ${exercise.reps} reps`;
+    }
+
+    if (typeof exercise.weight === 'number') {
+      const everySetSpecifiesWeight =
+        setDetails?.every(detail => isRecord(detail) && typeof detail.weight === 'number') ?? false;
+      if (!setDetails) {
+        output += ` @ ${exercise.weight}%`;
+      } else if (!everySetSpecifiesWeight) {
+        output += ` @ ${exercise.weight}% where unspecified`;
+      }
+    }
+    if (exercise.isWarmup === true) {
+      output += ` (Warmup)`;
+    }
+    output += `\n`;
+  });
+  return output;
+}
+
+/**
  * Converts high-level exercise input into low-level workout sets.
  * Handles block grouping, round-robin set ordering, and movement type detection.
  *

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type TonalClient from '@dlwiest/ts-tonal-client';
 import type { TonalActivitySummary } from '@dlwiest/ts-tonal-client';
-import { getRecentProgress } from '../src/tools/user-stats.js';
+import { getRecentProgress, getUserStats } from '../src/tools/user-stats.js';
 import type { MCPResponse } from '../src/types/index.js';
 
 function fakeClient(methods: Record<string, unknown>): TonalClient {
@@ -73,5 +73,35 @@ test('labels imported activities in recent activity instead of rendering an unde
 
   assert.match(text, /^1\. \*\*External activity: walking \(Apple Watch\)\*\* \(/m);
   assert.match(text, /^2\. \*\*Upper Body Builder\*\* \(/m);
+  assert.match(text, /External \| 45 min/);
   assert.doesNotMatch(text, /undefined/);
+});
+
+test('getRecentProgress handles empty dailyMetrics without NaN and sorts activities newest first', async () => {
+  const older = { ...ACTIVITY, id: 'older', name: 'Older Session', timestamp: '2026-02-20T12:00:00Z' };
+  const newer = { ...ACTIVITY, id: 'newer', name: 'Newer Session', timestamp: '2026-02-25T12:00:00Z' };
+
+  const text = reportText(await getRecentProgress(fakeClient({
+    getDailyMetrics: async () => [],
+    getActivitySummaries: async () => [older, newer],
+  })));
+
+  assert.match(text, /Workout Days\*\*: 0 out of 0 \(0\.0%\)/);
+  assert.doesNotMatch(text, /NaN/);
+  assert.match(text, /^1\. \*\*Newer Session\*\*/m);
+  assert.match(text, /^2\. \*\*Older Session\*\*/m);
+});
+
+test('getUserStats omits PB percentage instead of printing Infinity when maxStreak is 0', async () => {
+  const text = reportText(await getUserStats(fakeClient({
+    getUserInfo: async () => ({ firstName: 'A', lastName: 'B', level: 'INTERMEDIATE', location: '' }),
+    getUserStatistics: async () => ({
+      workouts: { total: 1, totalDuration: 3600 },
+      volume: { total: 1000, avgVolumePerWorkout: 1000 },
+      movements: { total: 5 },
+    }),
+    getCurrentStreak: async () => ({ currentStreak: 1, maxStreak: 0 }),
+  })));
+
+  assert.doesNotMatch(text, /Infinity/);
 });

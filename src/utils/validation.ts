@@ -71,6 +71,34 @@ export function validateWorkoutExercises(
   });
 }
 
+export function validateOptionalBoolean(value: unknown, fieldName: string): boolean | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value !== 'boolean') {
+    throw new TonalMCPError(`${fieldName} must be a boolean`, 'VALIDATION_ERROR', 400);
+  }
+
+  return value;
+}
+
+export function validateNumberArray(value: unknown, fieldName: string): number[] {
+  if (value === undefined || value === null) {
+    return [];
+  }
+
+  if (!Array.isArray(value)) {
+    throw new TonalMCPError(`${fieldName} must be an array`, 'VALIDATION_ERROR', 400);
+  }
+
+  if (value.some(item => typeof item !== 'number' || !Number.isFinite(item))) {
+    throw new TonalMCPError(`All items in ${fieldName} must be numbers`, 'VALIDATION_ERROR', 400);
+  }
+
+  return value as number[];
+}
+
 export function validateStringArray(value: unknown, fieldName: string): string[] {
   if (value === undefined || value === null) {
     return [];
@@ -92,12 +120,7 @@ export function validateOptionalLimit(limit: unknown): number {
   if (limit === undefined || limit === null) {
     return DEFAULTS.WORKOUT_LIMIT;
   }
-  
-  const num = Number(limit);
-  if (isNaN(num) || num <= 0) {
-    throw new TonalMCPError('Limit must be a positive number', 'VALIDATION_ERROR', 400);
-  }
-  
-  // Cap at reasonable maximum
-  return Math.min(num, DEFAULTS.MAX_WORKOUT_LIMIT);
+
+  const parsed = validateOptionalPositiveInteger(limit, 'limit')!;
+  return Math.min(parsed, DEFAULTS.MAX_WORKOUT_LIMIT);
 }

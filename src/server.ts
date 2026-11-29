@@ -116,6 +116,7 @@ export class TonalMCPServer {
       throw new Error('MCP_AUTH_TOKEN environment variable is required when MCP_TRANSPORT=http');
     }
     const expectedAuth = Buffer.from(`Bearer ${authToken}`);
+    const host = process.env.HOST?.trim() || '0.0.0.0';
     const port = Number(process.env.PORT ?? 8080);
 
     const httpServer = createHttpServer(async (req, res) => {
@@ -148,14 +149,6 @@ export class TonalMCPServer {
         return;
       }
 
-      // Stateless mode: a fresh server and transport per request
-      const server = this.createServer();
-      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-      res.on('close', () => {
-        void transport.close();
-        void server.close();
-      });
-
       try {
         const body = await readBoundedBody(req);
         if (body === null) {
@@ -178,6 +171,14 @@ export class TonalMCPServer {
           return;
         }
 
+        // Stateless mode: a fresh server and transport per valid request
+        const server = this.createServer();
+        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+        res.on('close', () => {
+          void transport.close();
+          void server.close();
+        });
+
         await server.connect(transport);
         await transport.handleRequest(req, res, parsedBody);
       } catch (error) {
@@ -188,7 +189,15 @@ export class TonalMCPServer {
       }
     });
 
-    await new Promise<void>((resolve) => httpServer.listen(port, '0.0.0.0', resolve));
-    console.error(`Tonal MCP server listening on http://0.0.0.0:${port}/mcp`);
+    await new Promise<void>((resolve) => httpServer.listen(port, host, resolve));
+    console.error(`Tonal MCP server listening on http://${host}:${port}/mcp`);
+
+    const shutdown = () => {
+      httpServer.close(() => {
+        process.exit(0);
+      });
+    };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
   }
 }

@@ -243,8 +243,10 @@ const workoutTools: MCPToolDefinition[] = [
       type: 'object',
       properties: {
         limit: {
-          type: 'number',
-          description: 'Number of recent workouts to retrieve (default: 10)',
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Number of recent workouts to retrieve (default: 10, max: 100)',
         },
       },
       required: [],
@@ -520,10 +522,14 @@ const movementTools: MCPToolDefinition[] = [
   },
   {
     name: 'search_movements',
-    description: 'Advanced search for Tonal movements with multiple filter options including muscle groups, equipment, arm angle, body region, push/pull, skill level, and movement characteristics',
+    description: 'Advanced search for Tonal movements with multiple filter options including name query, muscle groups, equipment, arm angle, body region, push/pull, skill level, and movement characteristics',
     inputSchema: {
       type: 'object',
       properties: {
+        query: {
+          type: 'string',
+          description: 'Case-insensitive text to find in the movement name or short name (e.g., "bench", "row", "incline")',
+        },
         muscleGroups: {
           type: 'array',
           items: { type: 'string' },

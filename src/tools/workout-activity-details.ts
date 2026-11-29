@@ -1,8 +1,5 @@
 import TonalClient from '@dlwiest/ts-tonal-client';
-import type {
-  TonalFormattedWorkoutSummary,
-  TonalWorkoutSetActivity,
-} from '@dlwiest/ts-tonal-client';
+import type { TonalWorkoutSetActivity } from '@dlwiest/ts-tonal-client';
 import { MCPResponse } from '../types/index.js';
 import { handleToolError } from '../utils/error-handler.js';
 import { validateRequiredString } from '../utils/validation.js';
@@ -21,27 +18,6 @@ const SET_MODIFIERS: Array<[keyof TonalWorkoutSetActivity, string]> = [
   ['flex', 'Smart Flex'],
   ['spotter', 'Spotter'],
 ];
-
-interface FormattedMovementSet {
-  movementName?: string | null;
-  blockNumber?: number | null;
-  setGroup?: number | null;
-  totalVolume?: number | null;
-  totalOnMachineVolume?: number | null;
-  sets?: unknown[] | null;
-}
-
-// The 0.6.0 runtime returns these fields, but its published declarations omit them.
-// Omit avoids conflicts with pending declarations; remove this overlay after a client
-// release publishes the fields.
-type CompleteFormattedWorkoutSummary = Omit<
-  TonalFormattedWorkoutSummary,
-  'coachName' | 'timeUnderTension' | 'movementSets'
-> & {
-  coachName?: string | null;
-  timeUnderTension?: number | null;
-  movementSets?: FormattedMovementSet[] | null;
-};
 
 function formatMetric(
   value: number | null | undefined,
@@ -184,7 +160,7 @@ export async function getWorkoutSummary(
 ): Promise<MCPResponse> {
   try {
     const activityId = validateRequiredString(args?.activityId, 'activityId');
-    const summary = await client.getFormattedWorkoutSummary(activityId) as CompleteFormattedWorkoutSummary;
+    const summary = await client.getFormattedWorkoutSummary(activityId);
 
     let report = '# Workout Summary\n\n';
     report += `- Name: ${summary.name}\n`;
