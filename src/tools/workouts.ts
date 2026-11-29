@@ -1,7 +1,6 @@
 import TonalClient from '@dlwiest/ts-tonal-client';
 import { MCPResponse } from '../types/index.js';
 import { activityTitle, isExternalActivity } from '../utils/activity-summaries.js';
-import type { ActivitySummary } from '../utils/activity-summaries.js';
 import { handleToolError } from '../utils/error-handler.js';
 import { relativeDayLabel } from '../utils/relative-day.js';
 import { validateOptionalLimit } from '../utils/validation.js';
@@ -13,7 +12,7 @@ export async function getRecentWorkouts(
   try {
     const limit = validateOptionalLimit(args?.limit);
     // Use activity summaries for completed workout data; sort explicitly newest-first.
-    const activities: ActivitySummary[] = await client.getActivitySummaries();
+    const activities = await client.getActivitySummaries();
     const recentActivities = [...activities]
       .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
       .slice(0, limit);

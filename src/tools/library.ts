@@ -1,5 +1,5 @@
 import TonalClient from '@dlwiest/ts-tonal-client';
-import type { TonalProgram, TonalProgramLibraryEntry, TonalWorkoutLibraryEntry } from '@dlwiest/ts-tonal-client';
+import type { TonalProgramLibraryEntry, TonalWorkoutLibraryEntry } from '@dlwiest/ts-tonal-client';
 import { MCPResponse } from '../types/index.js';
 import { TonalMCPError, handleToolError } from '../utils/error-handler.js';
 import { reconstructExercisesFromSets } from '../utils/workout-conversion.js';
@@ -276,8 +276,7 @@ export async function getLibraryProgram(
 ): Promise<MCPResponse> {
   try {
     const programId = validateId(args?.programId, 'programId');
-    // Client 0.7.0 doesn't declare accessories on program details, which the API returns.
-    const program = (await client.getProgramById(programId)) as TonalProgram & { accessories?: string[] };
+    const program = await client.getProgramById(programId);
     const days = program.cadence.flatMap((on, index) => (on ? [WEEKDAYS[index]] : []));
 
     let report = `# ${program.name}\n\n`;

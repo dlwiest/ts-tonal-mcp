@@ -29,7 +29,7 @@
   "author": "dlwiest",
   "license": "ISC",
   "dependencies": {
-    "@dlwiest/ts-tonal-client": "^0.7.1",
+    "@dlwiest/ts-tonal-client": "^0.8.0",
     "@modelcontextprotocol/sdk": "^1.30.0"
   },
   "devDependencies": {

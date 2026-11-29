@@ -66,7 +66,7 @@ export async function searchMovements(
 
     if (armAngles.length > 0) {
       filteredMovements = filteredMovements.filter(movement => {
-        const armAngleValue = (movement.onMachineInfo as { armAngle?: string | null } | undefined)?.armAngle;
+        const armAngleValue = movement.onMachineInfo?.armAngle;
         if (!armAngleValue) return false;
         return armAngles.some(angle =>
           armAngleValue.toLowerCase().includes(angle.toLowerCase())
@@ -208,7 +208,7 @@ export async function searchMovements(
             if (onMachineAccessory && onMachineAccessory !== 'None') {
               metadata.push(`Accessory: ${onMachineAccessory}`);
             }
-            const armAngleValue = (movement.onMachineInfo as { armAngle?: string | null } | undefined)?.armAngle;
+            const armAngleValue = movement.onMachineInfo?.armAngle;
             if (armAngleValue) {
               metadata.push(`Arm Angle: ${armAngleValue}`);
             }

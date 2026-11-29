@@ -1,6 +1,6 @@
 import type TonalClient from '@dlwiest/ts-tonal-client';
 import type { TonalMovement } from '@dlwiest/ts-tonal-client';
-import { isExternalActivity, type ActivitySummary } from './activity-summaries.js';
+import { isExternalActivity } from './activity-summaries.js';
 import { TonalMCPError } from './error-handler.js';
 import { isRecord } from './workout-conversion.js';
 
@@ -83,7 +83,7 @@ export async function findSuggestedWeights(
   }
   const missing = new Set(required);
 
-  const summaries = (await client.getActivitySummaries()) as ActivitySummary[];
+  const summaries = await client.getActivitySummaries();
   const recent = summaries
     .filter(summary => !isExternalActivity(summary))
     .sort((left, right) => Date.parse(right.timestamp) - Date.parse(left.timestamp))

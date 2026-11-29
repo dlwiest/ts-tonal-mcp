@@ -1,7 +1,7 @@
 import TonalClient from '@dlwiest/ts-tonal-client';
 import { DEFAULTS, WORKOUT_FREQUENCY } from '../constants.js';
 import { MCPResponse } from '../types/index.js';
-import { activityTitle, isExternalActivity, type ActivitySummary } from '../utils/activity-summaries.js';
+import { activityTitle, isExternalActivity } from '../utils/activity-summaries.js';
 import { handleToolError } from '../utils/error-handler.js';
 import { relativeDayLabel } from '../utils/relative-day.js';
 
@@ -64,7 +64,7 @@ export async function getRecentProgress(client: TonalClient): Promise<MCPRespons
   try {
     const [dailyMetrics, allActivities] = await Promise.all([
       client.getDailyMetrics(DEFAULTS.DAILY_METRICS_DAYS),
-      client.getActivitySummaries() as Promise<ActivitySummary[]>,
+      client.getActivitySummaries(),
     ]);
 
     const activities = [...allActivities]
