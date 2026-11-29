@@ -3,6 +3,7 @@ import { validateOptionalLimit } from '../utils/validation.js';
 import { MCPResponse } from '../types/index.js';
 import { activityTitle, isExternalActivity } from '../utils/activity-summaries.js';
 import type { ActivitySummary } from '../utils/activity-summaries.js';
+import { relativeDayLabel } from '../utils/relative-day.js';
 
 export async function getRecentWorkouts(client: TonalClient, args?: { limit?: number }): Promise<MCPResponse> {
   const limit = validateOptionalLimit(args?.limit);
@@ -50,9 +51,7 @@ export async function getRecentWorkouts(client: TonalClient, args?: { limit?: nu
   report += `## Workout History\n\n`;
 
   recentActivities.forEach(activity => {
-    const date = new Date(activity.timestamp);
-    const daysAgo = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
-    const timeAgo = daysAgo === 0 ? 'Today' : daysAgo === 1 ? 'Yesterday' : `${daysAgo} days ago`;
+    const timeAgo = relativeDayLabel(activity.timestamp, activity.timeZone);
     
     const wallClockDuration = Math.round(activity.duration / 60);
 

@@ -4,6 +4,7 @@ import type {
   WorkoutSet,
 } from '@dlwiest/ts-tonal-client';
 import type { ExerciseInput, SetDetail } from '../types/index.js';
+import { TonalMCPError } from './error-handler.js';
 
 const GUARDED_MODES = ['spotter', 'eccentric', 'chains', 'burnout'] as const;
 
@@ -35,10 +36,10 @@ export function exercisesToSets(
 ): TonalWorkoutEstimateSet[] {
   const parsedExercises: ExerciseInput[] = exercises.map((input, exerciseIndex) => {
     if (!isRecord(input)) {
-      throw new Error(`Exercise at index ${exerciseIndex} must be an object`);
+      throw new TonalMCPError(`Exercise at index ${exerciseIndex} must be an object`, 'VALIDATION_ERROR', 400);
     }
     if (typeof input.movementName !== 'string' || input.movementName.length === 0) {
-      throw new Error(`Exercise at index ${exerciseIndex} must have a movementName`);
+      throw new TonalMCPError(`Exercise at index ${exerciseIndex} must have a movementName`, 'VALIDATION_ERROR', 400);
     }
 
     const movementName = input.movementName;
@@ -48,33 +49,29 @@ export function exercisesToSets(
         !Number.isInteger(input.sets) ||
         input.sets < 1)
     ) {
-      throw new Error(
-        `Exercise "${movementName}" sets must be an integer greater than or equal to 1`
-      );
+      throw new TonalMCPError(`Exercise "${movementName}" sets must be an integer greater than or equal to 1`, 'VALIDATION_ERROR', 400);
     }
     if (input.setDetails !== undefined && !Array.isArray(input.setDetails)) {
-      throw new Error(`Exercise "${movementName}" setDetails must be an array`);
+      throw new TonalMCPError(`Exercise "${movementName}" setDetails must be an array`, 'VALIDATION_ERROR', 400);
     }
     if (input.sets === undefined && input.setDetails === undefined) {
-      throw new Error(`Exercise "${movementName}" must specify sets or setDetails`);
+      throw new TonalMCPError(`Exercise "${movementName}" must specify sets or setDetails`, 'VALIDATION_ERROR', 400);
     }
     if (Array.isArray(input.setDetails) && input.setDetails.length === 0) {
-      throw new Error(`Exercise "${movementName}" setDetails must contain at least 1 set`);
+      throw new TonalMCPError(`Exercise "${movementName}" setDetails must contain at least 1 set`, 'VALIDATION_ERROR', 400);
     }
     if (
       typeof input.sets === 'number' &&
       Array.isArray(input.setDetails) &&
       input.sets !== input.setDetails.length
     ) {
-      throw new Error(
-        `Exercise "${movementName}" sets "${input.sets}" does not match setDetails length "${input.setDetails.length}"`
-      );
+      throw new TonalMCPError(`Exercise "${movementName}" sets "${input.sets}" does not match setDetails length "${input.setDetails.length}"`, 'VALIDATION_ERROR', 400);
     }
 
     for (const field of ['reps', 'duration', 'weight'] as const) {
       const value = input[field];
       if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) {
-        throw new Error(`Exercise "${movementName}" ${field} must be a number`);
+        throw new TonalMCPError(`Exercise "${movementName}" ${field} must be a number`, 'VALIDATION_ERROR', 400);
       }
     }
     if (
@@ -83,52 +80,42 @@ export function exercisesToSets(
         !Number.isInteger(input.block) ||
         input.block < 0)
     ) {
-      throw new Error(
-        `Exercise "${movementName}" block must be an integer greater than or equal to 0`
-      );
+      throw new TonalMCPError(`Exercise "${movementName}" block must be an integer greater than or equal to 0`, 'VALIDATION_ERROR', 400);
     }
     if (input.isWarmup !== undefined && typeof input.isWarmup !== 'boolean') {
-      throw new Error(`Exercise "${movementName}" isWarmup must be a boolean`);
+      throw new TonalMCPError(`Exercise "${movementName}" isWarmup must be a boolean`, 'VALIDATION_ERROR', 400);
     }
 
     let setDetails: SetDetail[] | undefined;
     if (Array.isArray(input.setDetails)) {
       setDetails = input.setDetails.map((setDetailInput, setIndex) => {
         if (!isRecord(setDetailInput)) {
-          throw new Error(`Exercise "${movementName}" setDetails[${setIndex}] must be an object`);
+          throw new TonalMCPError(`Exercise "${movementName}" setDetails[${setIndex}] must be an object`, 'VALIDATION_ERROR', 400);
         }
 
         for (const field of ['reps', 'duration', 'weight'] as const) {
           const value = setDetailInput[field];
           if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) {
-            throw new Error(
-              `Exercise "${movementName}" setDetails[${setIndex}].${field} must be a number`
-            );
+            throw new TonalMCPError(`Exercise "${movementName}" setDetails[${setIndex}].${field} must be a number`, 'VALIDATION_ERROR', 400);
           }
         }
         if (
           setDetailInput.reps !== undefined &&
           setDetailInput.duration !== undefined
         ) {
-          throw new Error(
-            `Exercise "${movementName}" setDetails[${setIndex}] cannot specify both reps and duration`
-          );
+          throw new TonalMCPError(`Exercise "${movementName}" setDetails[${setIndex}] cannot specify both reps and duration`, 'VALIDATION_ERROR', 400);
         }
         for (const field of ['warmUp', 'dropSet', 'burnout', 'spotter', 'eccentric', 'chains', 'flex'] as const) {
           const value = setDetailInput[field];
           if (value !== undefined && typeof value !== 'boolean') {
-            throw new Error(
-              `Exercise "${movementName}" setDetails[${setIndex}].${field} must be a boolean`
-            );
+            throw new TonalMCPError(`Exercise "${movementName}" setDetails[${setIndex}].${field} must be a boolean`, 'VALIDATION_ERROR', 400);
           }
         }
         if (
           setDetailInput.description !== undefined &&
           typeof setDetailInput.description !== 'string'
         ) {
-          throw new Error(
-            `Exercise "${movementName}" setDetails[${setIndex}].description must be a string`
-          );
+          throw new TonalMCPError(`Exercise "${movementName}" setDetails[${setIndex}].description must be a string`, 'VALIDATION_ERROR', 400);
         }
 
         const setDetail: SetDetail = {};
@@ -209,9 +196,7 @@ export function exercisesToSets(
     // Find movement
     const movement = movementMap.get(exercise.movementName.toLowerCase());
     if (!movement) {
-      throw new Error(
-        `Movement "${exercise.movementName}" not found. Use search_movements to find valid movement names.`
-      );
+      throw new TonalMCPError(`Movement "${exercise.movementName}" not found. Use search_movements to find valid movement names.`, 'VALIDATION_ERROR', 400);
     }
 
     // Check if movement is duration-based or reps-based
@@ -220,7 +205,7 @@ export function exercisesToSets(
 
     // Validate sets
     if (!setCount || setCount < 1) {
-      throw new Error(`Exercise "${exercise.movementName}" must have at least 1 set`);
+      throw new TonalMCPError(`Exercise "${exercise.movementName}" must have at least 1 set`, 'VALIDATION_ERROR', 400);
     }
 
     // Validate reps or duration based on movement type
@@ -232,34 +217,24 @@ export function exercisesToSets(
             setDetail[mode] === true &&
             movement.onMachineInfo?.[`${mode}Disabled`] === true
           ) {
-            throw new Error(
-              `Exercise "${exercise.movementName}" set ${index + 1} requests ${mode}: true, but this movement does not support ${mode} mode (onMachineInfo.${mode}Disabled is true). Remove ${mode} from this set or choose a movement that supports it.`
-            );
+            throw new TonalMCPError(`Exercise "${exercise.movementName}" set ${index + 1} requests ${mode}: true, but this movement does not support ${mode} mode (onMachineInfo.${mode}Disabled is true). Remove ${mode} from this set or choose a movement that supports it.`, 'VALIDATION_ERROR', 400);
           }
         }
 
         if (isDurationBased) {
           if (!setDetail.duration || setDetail.duration < 1) {
-            throw new Error(
-              `Exercise "${exercise.movementName}" set ${index + 1} is duration-based and requires a duration in seconds (e.g., duration: 30)`
-            );
+            throw new TonalMCPError(`Exercise "${exercise.movementName}" set ${index + 1} is duration-based and requires a duration in seconds (e.g., duration: 30)`, 'VALIDATION_ERROR', 400);
           }
         } else if (!setDetail.reps || setDetail.reps < 1) {
-          throw new Error(
-            `Exercise "${exercise.movementName}" set ${index + 1} is reps-based and requires reps (e.g., reps: 10)`
-          );
+          throw new TonalMCPError(`Exercise "${exercise.movementName}" set ${index + 1} is reps-based and requires reps (e.g., reps: 10)`, 'VALIDATION_ERROR', 400);
         }
       });
     } else if (isDurationBased) {
       if (!exercise.duration || exercise.duration < 1) {
-        throw new Error(
-          `Exercise "${exercise.movementName}" is duration-based and requires a duration in seconds (e.g., duration: 30)`
-        );
+        throw new TonalMCPError(`Exercise "${exercise.movementName}" is duration-based and requires a duration in seconds (e.g., duration: 30)`, 'VALIDATION_ERROR', 400);
       }
     } else if (!exercise.reps || exercise.reps < 1) {
-      throw new Error(
-        `Exercise "${exercise.movementName}" is reps-based and requires reps (e.g., reps: 10)`
-      );
+      throw new TonalMCPError(`Exercise "${exercise.movementName}" is reps-based and requires reps (e.g., reps: 10)`, 'VALIDATION_ERROR', 400);
     }
 
     // Output is sorted by block, so mixed requests use encounter-order block numbers.

@@ -337,20 +337,24 @@ const workoutTools: MCPToolDefinition[] = [
   },
   {
     name: 'delete_custom_workout',
-    description: 'Permanently delete a custom workout by exact name after explicit confirmation',
+    description: 'Permanently delete a custom workout by exact name (or workoutId) after explicit confirmation',
     inputSchema: {
       type: 'object',
       properties: {
         workoutName: {
           type: 'string',
-          description: 'The exact name of the workout to delete',
+          description: 'The exact name of the workout to delete. Pass this or workoutId.',
+        },
+        workoutId: {
+          type: 'string',
+          description: 'The workoutId from list_custom_workouts; required when several workouts share a name',
         },
         confirm: {
           type: 'boolean',
           description: 'Must be true to permanently delete the resolved workout; otherwise the tool returns a deletion preview',
         },
       },
-      required: ['workoutName', 'confirm'],
+      required: ['confirm'],
     },
     annotations: {
       readOnlyHint: false,
@@ -366,10 +370,14 @@ const workoutTools: MCPToolDefinition[] = [
       properties: {
         workoutName: {
           type: 'string',
-          description: 'The exact name of the workout to view',
+          description: 'The exact name of the workout to view. Pass this or workoutId.',
+        },
+        workoutId: {
+          type: 'string',
+          description: 'The workoutId from list_custom_workouts; required when several workouts share a name',
         },
       },
-      required: ['workoutName'],
+      required: [],
     },
     annotations: {
       readOnlyHint: true,
@@ -379,13 +387,13 @@ const workoutTools: MCPToolDefinition[] = [
   },
   {
     name: 'create_workout',
-    description: 'Create a new custom workout with specified exercises and per-set or uniform programming. Use the same 1-based "block" number for exercises that should be grouped together; a supplied 0 is accepted and normalized to 1.',
+    description: 'Create a new custom workout with specified exercises and per-set or uniform programming. The title must not match an existing custom workout. Use the same 1-based "block" number for exercises that should be grouped together; a supplied 0 is accepted and normalized to 1.',
     inputSchema: {
       type: 'object',
       properties: {
         title: {
           type: 'string',
-          description: 'The title/name of the workout',
+          description: 'The title/name of the workout; must not match an existing custom workout',
         },
         exercises: {
           type: 'array',
@@ -413,10 +421,14 @@ const workoutTools: MCPToolDefinition[] = [
       properties: {
         workoutName: {
           type: 'string',
-          description: 'The exact name of the workout to fetch for editing',
+          description: 'The exact name of the workout to fetch for editing. Pass this or workoutId.',
+        },
+        workoutId: {
+          type: 'string',
+          description: 'The workoutId from list_custom_workouts; required when several workouts share a name',
         },
       },
-      required: ['workoutName'],
+      required: [],
     },
     annotations: {
       readOnlyHint: true,
@@ -432,11 +444,15 @@ const workoutTools: MCPToolDefinition[] = [
       properties: {
         workoutName: {
           type: 'string',
-          description: 'The name of the workout to update',
+          description: 'The name of the workout to update. Pass this or workoutId.',
+        },
+        workoutId: {
+          type: 'string',
+          description: 'The workoutId from list_custom_workouts; required when several workouts share a name',
         },
         title: {
           type: 'string',
-          description: 'Optional: New title for the workout',
+          description: 'Optional: New title for the workout; must not match another custom workout',
         },
         description: {
           type: 'string',
@@ -448,7 +464,7 @@ const workoutTools: MCPToolDefinition[] = [
           description: 'Complete array of exercises for the updated workout',
         },
       },
-      required: ['workoutName', 'exercises'],
+      required: ['exercises'],
     },
     annotations: {
       readOnlyHint: false,

@@ -51,7 +51,10 @@ function formatMetric(
     return 'not reported';
   }
 
-  return unit ? `${value} ${unit}` : String(value);
+  // Tonal reports sensor-derived floats (24.497495835495503 lb); a tenth is all the
+  // precision a pound or an inch of range of motion carries.
+  const rounded = Number(value.toFixed(1));
+  return unit ? `${rounded} ${unit}` : String(rounded);
 }
 
 export async function getWorkoutActivityDetails(

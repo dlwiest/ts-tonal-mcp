@@ -166,6 +166,7 @@ test('an exercise-level target that every set overrides is neither checked nor r
 test('create_workout sends the converted percentages', async () => {
   let created: TonalWorkoutEstimateSet[] = [];
   const client = Object.assign(fakeClient(HISTORY), {
+    getUserWorkouts: async () => [],
     createWorkout: async ({ title, sets }: { title: string; sets: TonalWorkoutEstimateSet[] }) => {
       created = sets;
       return { id: 'w1', title, duration: 300 };

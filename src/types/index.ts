@@ -72,7 +72,8 @@ export interface CreateWorkoutInput {
 }
 
 export interface UpdateWorkoutInput {
-  workoutName: string;
+  workoutName?: string;
+  workoutId?: string;
   title?: string;
   description?: string;
   exercises: ExerciseInput[];

@@ -3,7 +3,7 @@ import type { MCPResponse } from '../types/index.js';
 import { handleToolError } from '../utils/error-handler.js';
 import { exercisesToSets, reconstructExercisesFromSets } from '../utils/workout-conversion.js';
 import { formatPoundConversions, resolvePoundTargets } from '../utils/pound-targets.js';
-import { findWorkoutByName } from './custom-workouts.js';
+import { assertTitleAvailable, resolveCustomWorkout } from './custom-workouts.js';
 import {
   validateOptionalString,
   validateRequiredString,
@@ -19,38 +19,11 @@ export async function getWorkoutForEditing(
   args?: Record<string, unknown>
 ): Promise<MCPResponse> {
   try {
-    const workoutName = validateRequiredString(args?.workoutName, 'Workout name');
-    const matchingWorkouts = await findWorkoutByName(client, workoutName);
-
-    if (matchingWorkouts.length === 0) {
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `❌ No custom workout found with name "${workoutName}".\n\nUse the list_custom_workouts tool to see available workouts.`,
-          },
-        ],
-        isError: true,
-      };
+    const resolved = await resolveCustomWorkout(client, args);
+    if ('response' in resolved) {
+      return resolved.response;
     }
-
-    if (matchingWorkouts.length > 1) {
-      const workoutList = matchingWorkouts
-        .map(workout => `- ${workout.title} (ID: ${workout.id}, created ${new Date(workout.createdAt).toLocaleDateString()})`)
-        .join('\n');
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `❌ Multiple workouts found with name "${workoutName}":\n${workoutList}\n\nPlease use a unique workout name.`,
-          },
-        ],
-        isError: true,
-      };
-    }
-
-    const workout = matchingWorkouts[0];
-    const detailedWorkout = await client.getWorkoutById(workout.id);
+    const detailedWorkout = await client.getWorkoutById(resolved.workout.id);
     const movements = await client.getMovements();
     const exercises = reconstructExercisesFromSets(detailedWorkout.sets ?? [], movements);
 
@@ -93,7 +66,6 @@ export async function updateWorkout(
   args?: Record<string, unknown>
 ): Promise<MCPResponse> {
   try {
-    const workoutName = validateRequiredString(args?.workoutName, 'Workout name');
     const title =
       args?.title === undefined
         ? undefined
@@ -102,37 +74,14 @@ export async function updateWorkout(
     const requestedExercises = args?.exercises;
     validateWorkoutExercises(requestedExercises);
 
-    const matchingWorkouts = await findWorkoutByName(client, workoutName);
-
-    if (matchingWorkouts.length === 0) {
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `❌ No custom workout found with name "${workoutName}".\n\nUse the list_custom_workouts tool to see available workouts.`,
-          },
-        ],
-        isError: true,
-      };
+    const resolved = await resolveCustomWorkout(client, args);
+    if ('response' in resolved) {
+      return resolved.response;
     }
-
-    if (matchingWorkouts.length > 1) {
-      const workoutList = matchingWorkouts
-        .map(workout => `- ${workout.title} (ID: ${workout.id}, created ${new Date(workout.createdAt).toLocaleDateString()})`)
-        .join('\n');
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `❌ Multiple workouts found with name "${workoutName}":\n${workoutList}\n\nPlease use a unique workout name.`,
-          },
-        ],
-        isError: true,
-      };
+    if (title !== undefined) {
+      await assertTitleAvailable(client, title, resolved.workout.id);
     }
-
-    const originalWorkout = matchingWorkouts[0];
-    const detailedWorkout = await client.getWorkoutById(originalWorkout.id);
+    const detailedWorkout = await client.getWorkoutById(resolved.workout.id);
     const movements = await client.getMovements();
     const { exercises, conversions } = await resolvePoundTargets(client, requestedExercises, movements);
     const newSets = exercisesToSets(exercises, movements);

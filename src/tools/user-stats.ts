@@ -1,6 +1,7 @@
 import TonalClient, { TonalActivitySummary } from '@dlwiest/ts-tonal-client';
 import { MCPResponse } from '../types/index.js';
 import { activityTitle } from '../utils/activity-summaries.js';
+import { relativeDayLabel } from '../utils/relative-day.js';
 
 export async function getUserStats(client: TonalClient): Promise<MCPResponse> {
   const [userInfo, stats, streak] = await Promise.all([
@@ -94,8 +95,7 @@ export async function getRecentProgress(client: TonalClient): Promise<MCPRespons
     report += `No recent activities found.\n`;
   } else {
     activities.slice(0, 5).forEach((activity, index) => {
-      const daysAgo = Math.floor((Date.now() - new Date(activity.timestamp).getTime()) / (1000 * 60 * 60 * 24));
-      const timeAgo = daysAgo === 0 ? 'Today' : daysAgo === 1 ? 'Yesterday' : `${daysAgo} days ago`;
+      const timeAgo = relativeDayLabel(activity.timestamp, activity.timeZone);
 
       report += `${index + 1}. **${activityTitle(activity)}** (${timeAgo})\n`;
       report += `   - ${activity.totalVolume.toLocaleString()} lbs | ${Math.round(activity.duration / 60)} min\n`;

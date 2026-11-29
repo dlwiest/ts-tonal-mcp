@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { TonalClientError } from '@dlwiest/ts-tonal-client';
 import type TonalClient from '@dlwiest/ts-tonal-client';
 import type { TonalWorkoutActivity } from '@dlwiest/ts-tonal-client';
 import {
@@ -495,4 +496,44 @@ test('passes a trimmed activity ID to summary retrieval and maps failures to isE
   assert.deepEqual(calls, ['activity-42']);
   assert.equal(response.isError, true);
   assert.match(reportText(response), /summary unavailable/);
+});
+
+test('reports an unknown activity ID as NOT_FOUND, not a bare HTTP 404', async () => {
+  const notFound = async () => {
+    throw new TonalClientError('HTTP 404', 404);
+  };
+  const details = await getWorkoutActivityDetails(
+    fakeClient({ getWorkoutActivityById: notFound, getMovements: async () => MOVEMENTS }),
+    { activityId: 'missing' }
+  );
+  const summary = await getWorkoutSummary(
+    fakeClient({ getFormattedWorkoutSummary: notFound }),
+    { activityId: 'missing' }
+  );
+
+  for (const response of [details, summary]) {
+    assert.equal(response.isError, true);
+    assert.match(reportText(response), /\(NOT_FOUND\)/);
+    assert.match(reportText(response), /nothing matching the ID/);
+  }
+});
+
+test('rounds sensor-derived weights and range of motion to a tenth', async () => {
+  const [firstSet] = DETAIL.workoutSetActivity;
+  const text = reportText(await getWorkoutActivityDetails(fakeClient({
+    getWorkoutActivityById: async () => ({
+      ...DETAIL,
+      workoutSetActivity: [{
+        ...firstSet,
+        avgWeight: 24.497495835495503,
+        oneRepMax: 30.69759189070412,
+        romLengthIn: 171.68997955322266,
+      }],
+    }),
+    getMovements: async () => MOVEMENTS,
+  }), { activityId: 'activity-42' }));
+
+  assert.match(text, /Average weight \(avgWeight\): 24\.5 lb$/m);
+  assert.match(text, /One-rep max \(oneRepMax\): 30\.7 lb$/m);
+  assert.match(text, /Range of motion \(romLengthIn\): 171\.7 in$/m);
 });

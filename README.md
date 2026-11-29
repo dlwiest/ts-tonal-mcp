@@ -115,8 +115,8 @@ The server provides 24 tools for LLM interactions:
 | `get_workout_activity_details` | Get one completed activity with performed sets, movement names, weights, reps, one-rep max, volume, range of motion, prescriptions, set modifiers, reps in reserve, personal records, and set timing |
 | `get_workout_summary` | Get one formatted workout summary with session metadata and a per-movement breakdown |
 | `list_custom_workouts` | List all your custom workouts created on Tonal |
-| `create_workout` | Create a new custom workout with exercises, sets, reps/duration, and block grouping |
-| `delete_custom_workout` | Delete a custom workout by name; requires `confirm: true` |
+| `create_workout` | Create a new custom workout with exercises, sets, reps/duration, and block grouping; the title must not match an existing custom workout |
+| `delete_custom_workout` | Delete a custom workout by name or `workoutId`; requires `confirm: true` |
 | `get_custom_workout_details` | Get detailed information about a custom workout including all sets |
 | `get_workout_for_editing` | Get the complete editable structure of an existing workout |
 | `update_workout` | Update an existing workout by replacing its full set list |
@@ -156,6 +156,8 @@ Tonal stores a set's weight as a percentage of its suggested weight for the move
 ```
 
 Deletion also requires an explicit opt-in. Pass the exact workout name and `"confirm": true` to `delete_custom_workout`; requests without confirmation do not delete anything.
+
+The tools that read, edit, or delete an existing workout find it by exact `workoutName` (case-insensitive) or by the `workoutId` that `list_custom_workouts` shows. When several workouts share a name, which can happen with ones built on the trainer or in the app, the tool lists their IDs and you pass `workoutId` to pick one. `create_workout` and a renaming `update_workout` refuse a title another custom workout already uses.
 
 ## Example Conversations
 

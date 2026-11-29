@@ -31,6 +31,7 @@ const PLANK = { id: 'plank', name: 'Plank Jack', countReps: false } as unknown a
 function creator(onCreate?: (payload: { sets: TonalWorkoutEstimateSet[] }) => void) {
   return fakeClient({
     getMovements: async () => [BENCH, PLANK],
+    getUserWorkouts: async () => [],
     createWorkout: async (payload: { sets: TonalWorkoutEstimateSet[]; title: string }) => {
       onCreate?.(payload);
       return { id: 'wk-1', title: payload.title, duration: 900, sets: payload.sets };
@@ -110,6 +111,7 @@ test('create_workout surfaces a validation failure without calling the client', 
   const response = await createWorkout(
     fakeClient({
       getMovements: async () => [BENCH],
+      getUserWorkouts: async () => [],
       createWorkout: async () => { created = true; return { id: 'x', title: 'x', duration: 0, sets: [] }; },
     }),
     { title: '', exercises: [{ movementName: 'Bench Press', sets: 1, reps: 5 }] }
@@ -125,6 +127,7 @@ test('create_workout surfaces an unknown movement without calling the client', a
   const response = await createWorkout(
     fakeClient({
       getMovements: async () => [BENCH],
+      getUserWorkouts: async () => [],
       createWorkout: async () => { created = true; return { id: 'x', title: 'x', duration: 0, sets: [] }; },
     }),
     { title: 'Bad Day', exercises: [{ movementName: 'Not A Movement', sets: 1, reps: 5 }] }

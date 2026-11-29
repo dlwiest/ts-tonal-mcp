@@ -1,3 +1,4 @@
+import { TonalClientError } from '@dlwiest/ts-tonal-client';
 import { MCPResponse } from '../types/index.js';
 
 export class TonalMCPError extends Error {
@@ -20,6 +21,9 @@ export function handleToolError(error: unknown, toolName: string): MCPResponse {
   if (error instanceof TonalMCPError) {
     errorMessage = error.message;
     errorCode = error.code;
+  } else if (error instanceof TonalClientError && error.statusCode === 404) {
+    errorCode = 'NOT_FOUND';
+    errorMessage = `Tonal has nothing matching the ID passed to ${toolName} (HTTP 404). Use an ID returned by a list or search tool.`;
   } else if (error instanceof Error) {
     errorMessage = error.message;
     
