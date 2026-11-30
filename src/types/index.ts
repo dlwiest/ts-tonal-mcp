@@ -47,6 +47,10 @@ export interface SetDetail {
   warmUp?: boolean;
   dropSet?: boolean;
   burnout?: boolean;
+  chains?: boolean; // Chains mode: load ramps up through the concentric
+  eccentric?: boolean; // Eccentric mode: extra load on the lowering phase
+  spotter?: boolean; // Spotter: eases load when reps stall
+  flex?: boolean; // Smart Flex: adapts load across the range of motion
   description?: string;
 }
 

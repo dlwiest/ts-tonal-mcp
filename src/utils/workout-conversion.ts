@@ -112,7 +112,7 @@ export function exercisesToSets(
             `Exercise "${movementName}" setDetails[${setIndex}] cannot specify both reps and duration`
           );
         }
-        for (const field of ['warmUp', 'dropSet', 'burnout'] as const) {
+        for (const field of ['warmUp', 'dropSet', 'burnout', 'chains', 'eccentric', 'spotter', 'flex'] as const) {
           const value = setDetailInput[field];
           if (value !== undefined && typeof value !== 'boolean') {
             throw new Error(
@@ -147,6 +147,11 @@ export function exercisesToSets(
         }
         if (typeof setDetailInput.burnout === 'boolean') {
           setDetail.burnout = setDetailInput.burnout;
+        }
+        for (const mode of ['chains', 'eccentric', 'spotter', 'flex'] as const) {
+          if (typeof setDetailInput[mode] === 'boolean') {
+            setDetail[mode] = setDetailInput[mode];
+          }
         }
         if (typeof setDetailInput.description === 'string') {
           setDetail.description = setDetailInput.description;
@@ -325,10 +330,10 @@ export function exercisesToSets(
             repetitionTotal: pe.setCount,
             blockNumber: blockNumber,
             burnout: hasSetDetails ? (setDetail?.burnout ?? false) : false,
-            spotter: false,
-            eccentric: false,
-            chains: false,
-            flex: false,
+            spotter: hasSetDetails ? (setDetail?.spotter ?? false) : false,
+            eccentric: hasSetDetails ? (setDetail?.eccentric ?? false) : false,
+            chains: hasSetDetails ? (setDetail?.chains ?? false) : false,
+            flex: hasSetDetails ? (setDetail?.flex ?? false) : false,
             warmUp: hasSetDetails
               ? (setDetail?.warmUp ?? pe.exercise.isWarmup ?? false)
               : (pe.exercise.isWarmup ?? false),
@@ -427,6 +432,12 @@ export function reconstructExercisesFromSets(
         burnout: set.burnout,
         description: set.description,
       };
+      // Carry weight modes through so get_workout_for_editing -> update_workout round-trips them.
+      for (const mode of ['chains', 'eccentric', 'spotter', 'flex'] as const) {
+        if (set[mode]) {
+          setDetail[mode] = true;
+        }
+      }
 
       if (movement === undefined) {
         // Movement is outside the cached catalog (newly added, retired, or a stale

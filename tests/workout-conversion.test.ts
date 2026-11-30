@@ -73,6 +73,8 @@ const SET_DEFAULTS = {
 const GOLDEN_WORKOUT: TonalWorkoutEstimateSet[] = [
   {
     ...SET_DEFAULTS,
+    chains: true,
+    eccentric: true,
     blockStart: true,
     movementId: 'bench',
     prescribedReps: 10,
@@ -592,5 +594,16 @@ test('reconstruction chooses the movement goal when an API set carries both', ()
         prescribedDuration: 30,
       },
     ]
+  );
+});
+
+test('weight modes in setDetails reach the Tonal payload', () => {
+  const sets = exercisesToSets(
+    [{ movementName: 'Bench Press', setDetails: [{ reps: 8, chains: true }, { reps: 8, eccentric: true, spotter: true }, { reps: 8 }] }],
+    MOVEMENTS
+  );
+  assert.deepEqual(
+    sets.map((s) => [s.chains, s.eccentric, s.spotter, s.flex]),
+    [[true, false, false, false], [false, true, true, false], [false, false, false, false]]
   );
 });

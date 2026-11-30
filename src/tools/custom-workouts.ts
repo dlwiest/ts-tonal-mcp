@@ -249,7 +249,12 @@ export async function getCustomWorkoutDetails(
       if (set.burnout) {
         report += ` (Burnout)`;
       }
-      
+
+      if (set.chains) report += ` (Chains)`;
+      if (set.eccentric) report += ` (Eccentric)`;
+      if (set.spotter) report += ` (Spotter)`;
+      if (set.flex) report += ` (Smart Flex)`;
+
       report += `\n`;
     });
   }

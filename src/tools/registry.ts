@@ -46,6 +46,22 @@ const setDetailsSchema = {
         type: 'boolean',
         description: 'Whether this is a burnout set',
       },
+      chains: {
+        type: 'boolean',
+        description: 'Chains mode: resistance increases through the lift (good for bottom-limited lifts like squats, presses, hip thrusts)',
+      },
+      eccentric: {
+        type: 'boolean',
+        description: 'Eccentric mode: adds load on the lowering phase (main strength lifts, 1-2 sets)',
+      },
+      spotter: {
+        type: 'boolean',
+        description: 'Spotter mode: Tonal reduces weight when reps stall',
+      },
+      flex: {
+        type: 'boolean',
+        description: 'Smart Flex: adapts resistance across the range of motion',
+      },
       description: {
         type: 'string',
         description: 'Optional description for this set',
