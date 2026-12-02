@@ -151,7 +151,7 @@ export async function searchMovements(
     }
 
     // Build report
-    let report = `# 🔍 Movement Search Results\n\n`;
+    let report = `# Movement Search Results\n\n`;
 
     if (appliedFilters.length > 0) {
       report += `**Found ${filteredMovements.length} movements** (out of ${movements.length} total)\n\n`;
@@ -264,7 +264,7 @@ export async function getMovements(
       );
     }
 
-    let report = `# 💪 Available Movements\n\n`;
+    let report = `# Available Movements\n\n`;
 
     if (muscleGroups.length > 0) {
       report += `**Filtered by: ${muscleGroups.join(', ')}**\n`;

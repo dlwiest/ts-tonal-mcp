@@ -27,7 +27,7 @@ export async function getWorkoutForEditing(
     const movements = await client.getMovements();
     const exercises = reconstructExercisesFromSets(detailedWorkout.sets ?? [], movements);
 
-    let report = `# 🏋️ Workout Ready for Editing\n\n`;
+    let report = `# Workout Ready for Editing\n\n`;
     report += `**${detailedWorkout.title}**\n\n`;
     report += `**Workout ID:** ${detailedWorkout.id}\n`;
     report += `**Duration:** ${Math.round(detailedWorkout.duration / 60)} minutes\n`;
@@ -100,7 +100,7 @@ export async function updateWorkout(
 
     const freshExercises = reconstructExercisesFromSets(updatedWorkout.sets ?? [], movements);
 
-    let report = `# ✅ Workout Updated Successfully\n\n`;
+    let report = `# Workout Updated\n\n`;
     report += `**${updatedWorkout.title}**\n\n`;
     report += `**Workout ID:** ${updatedWorkout.id}\n`;
     report += `**Duration:** ${Math.round(updatedWorkout.duration / 60)} minutes\n\n`;
@@ -117,7 +117,6 @@ export async function updateWorkout(
     );
     report += `\n\`\`\`\n\n`;
     report += formatPoundConversions(conversions);
-    report += `\n_Your changes have been saved and synced to your Tonal!_\n`;
 
     return {
       content: [{ type: 'text' as const, text: report }],

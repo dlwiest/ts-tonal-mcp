@@ -1,5 +1,5 @@
 import TonalClient from '@dlwiest/ts-tonal-client';
-import { DEFAULTS, WORKOUT_FREQUENCY } from '../constants.js';
+import { DEFAULTS } from '../constants.js';
 import { MCPResponse } from '../types/index.js';
 import { activityTitle, isExternalActivity } from '../utils/activity-summaries.js';
 import { handleToolError } from '../utils/error-handler.js';
@@ -13,12 +13,12 @@ export async function getUserStats(client: TonalClient): Promise<MCPResponse> {
       client.getCurrentStreak(),
     ]);
 
-    let report = `# 📊 Your Fitness Stats\n\n`;
+    let report = `# Fitness Stats\n\n`;
 
     report += `## Profile\n`;
     report += `**${userInfo.firstName} ${userInfo.lastName}** - Level ${userInfo.level}\n`;
     if (userInfo.location) {
-      report += `📍 ${userInfo.location}\n`;
+      report += `- **Location**: ${userInfo.location}\n`;
     }
     report += `\n`;
 
@@ -30,26 +30,13 @@ export async function getUserStats(client: TonalClient): Promise<MCPResponse> {
     report += `- **Unique Movements**: ${stats.movements.total}\n`;
     report += `\n`;
 
-    report += `## Current Streak 🔥\n`;
+    report += `## Current Streak\n`;
     report += `- **Current**: ${streak.currentStreak} workout${streak.currentStreak !== 1 ? 's' : ''}\n`;
     report += `- **Personal Best**: ${streak.maxStreak} workout${streak.maxStreak !== 1 ? 's' : ''}\n`;
 
     if (streak.currentStreak > 0 && streak.maxStreak > 0) {
       const progress = Math.round((streak.currentStreak / streak.maxStreak) * 100);
       report += `- **Progress to PB**: ${progress}%\n`;
-    }
-
-    report += `\n`;
-
-    // Add motivational messaging based on streak
-    if (streak.currentStreak === 0) {
-      report += `💡 **Ready to start a new streak? Every journey begins with a single workout!**\n`;
-    } else if (streak.currentStreak >= streak.maxStreak) {
-      report += `🎉 **New personal best! You're crushing it!**\n`;
-    } else if (streak.currentStreak >= 5) {
-      report += `🚀 **Great momentum! Keep it going!**\n`;
-    } else {
-      report += `💪 **Building momentum! You're on your way!**\n`;
     }
 
     return {
@@ -71,7 +58,7 @@ export async function getRecentProgress(client: TonalClient): Promise<MCPRespons
       .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
       .slice(0, DEFAULTS.RECENT_ACTIVITIES_LIMIT);
 
-    let report = `# 📈 Recent Progress (${DEFAULTS.DAILY_METRICS_DAYS} days)\n\n`;
+    let report = `# Recent Progress (${DEFAULTS.DAILY_METRICS_DAYS} days)\n\n`;
 
     // Analyze daily metrics
     const totalDays = dailyMetrics.length;
@@ -86,20 +73,6 @@ export async function getRecentProgress(client: TonalClient): Promise<MCPRespons
     report += `- **Workout Days**: ${activeDays.length} out of ${totalDays} (${workoutFrequency.toFixed(1)}%)\n`;
     report += `- **Total Volume**: ${totalVolume.toLocaleString()} lbs\n`;
     report += `- **Average Workout**: ${Math.round(avgDuration)} minutes\n`;
-    report += `\n`;
-
-    // Workout consistency analysis
-    if (workoutFrequency >= WORKOUT_FREQUENCY.EXCEPTIONAL) {
-      report += `🔥 **Exceptional consistency! You're a fitness machine!**\n`;
-    } else if (workoutFrequency >= WORKOUT_FREQUENCY.GREAT) {
-      report += `💪 **Great consistency! Keep up the strong routine!**\n`;
-    } else if (workoutFrequency >= WORKOUT_FREQUENCY.GOOD) {
-      report += `📈 **Good progress! Consider adding more workout days for better results.**\n`;
-    } else if (workoutFrequency >= WORKOUT_FREQUENCY.BUILDING) {
-      report += `🌱 **Building a habit! Try to be more consistent for better momentum.**\n`;
-    } else {
-      report += `💡 **Ready to get started? Consistency is key to seeing results!**\n`;
-    }
 
     report += `\n## Recent Activity\n`;
 

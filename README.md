@@ -1,15 +1,14 @@
 # Tonal MCP Server
 
-A Model Context Protocol (MCP) server that provides LLMs with access to Tonal fitness data. Built on top of [`@dlwiest/ts-tonal-client`](https://github.com/dlwiest/ts-tonal-client), this server enables AI assistants to answer questions about your workouts, fitness progress, and muscle readiness.
+A Model Context Protocol (MCP) server for Tonal fitness data, built on [`@dlwiest/ts-tonal-client`](https://github.com/dlwiest/ts-tonal-client). Exposes workout history, per-set telemetry, muscle readiness, strength scores, Tonal's guided catalog, and custom workout creation and editing over stdio or Streamable HTTP.
 
 ## Features
 
-- 🏋️ **Workout History** - Access recent workout data and performance metrics
-- 💪 **Muscle Readiness** - Get recovery status for workout planning
-- 📊 **Fitness Statistics** - View lifetime stats, streaks, and progress trends
-- 🎯 **Movement Database** - Browse and filter available Tonal exercises
-- ✨ **Workout Creation and Editing** - Build and update custom workouts with per-set programming and supersets
-- 🔧 **Extensible Architecture** - Easy to add new tools via registry pattern
+- **Workout history and telemetry:** recent sessions, paginated activity history, formatted summaries, and per-set load, reps, ROM, RIR, modifiers, PRs, and rest timing.
+- **Readiness and progress:** muscle readiness by region, weekly goal metrics, headline Strength Scores, lifetime stats, streaks, and achievements.
+- **Movement and library search:** filter Tonal's movement catalog and search 3,000+ guided workouts and 300+ multi-week programs.
+- **Custom workout management:** create, inspect, estimate, edit, and delete custom workouts with per-set programming, training modes, supersets, and optional pound-to-percentage conversion.
+- **Dual transport:** stdio by default, or stateless Streamable HTTP with bearer-token auth for remote deployments.
 
 ## Installation
 
@@ -67,12 +66,6 @@ Add the server to Claude Code using the CLI:
 ```bash
 claude mcp add tonal-mcp node /path/to/ts-tonal-mcp/dist/index.js -e TONAL_USERNAME=your_email -e TONAL_PASSWORD=your_password
 ```
-
-### Hermes Agent
-
-Put `TONAL_USERNAME` and `TONAL_PASSWORD` in `~/.hermes/.env`, then register the server under `mcp_servers.tonal` in `~/.hermes/config.yaml`. Values in `tools.include` are raw tool names such as `get_muscle_readiness`, never registry names such as `mcp__tonal__get_muscle_readiness`. Reload the Hermes gateway/MCP connection before expecting new tools in Telegram sessions.
-
-See [`hermes-tonal`](https://github.com/dlwiest/hermes-tonal) for the complete read-only and full-access configurations and companion skill.
 
 ### Remote (HTTP) Deployment
 
@@ -161,27 +154,27 @@ Deletion also requires an explicit opt-in. Pass the exact workout name and `"con
 
 The tools that read, edit, or delete an existing workout find it by exact `workoutName` (case-insensitive) or by the `workoutId` that `list_custom_workouts` shows. When several workouts share a name, which can happen with ones built on the trainer or in the app, the tool lists their IDs and you pass `workoutId` to pick one. `create_workout` and a renaming `update_workout` refuse a title another custom workout already uses.
 
-## Example Conversations
+## Example Prompts
 
-With the MCP server connected, you can ask Claude:
+Once connected, an assistant can handle requests such as:
 
 **Fitness Insights:**
-- *"Should I work out today?"* → Gets muscle readiness data
-- *"What did I do this week?"* → Shows recent workout history
-- *"How's my progress lately?"* → Analyzes recent metrics and trends
-- *"Am I staying consistent with my workouts?"* → Reviews frequency and streaks
+- *"Should I work out today?"* → checks muscle readiness by region
+- *"What did I do this week?"* → summarizes recent workouts and volume
+- *"How's my progress lately?"* → reviews 30-day frequency, goal metrics, and Strength Score trend
+- *"Am I staying consistent with my workouts?"* → checks workout frequency and streaks
 
-**Exercise Discovery:**
-- *"What chest exercises are available?"* → Filters movements by muscle group
-- *"Show me beginner-friendly leg exercises"* → Searches with skill level filter
-- *"Find exercises that use the bench"* → Filters by equipment
+**Exercise and Library Discovery:**
+- *"What chest exercises are available?"* → filters movements by muscle group
+- *"Show me beginner-friendly leg exercises"* → searches movements by skill level and body region
+- *"Find 30-minute upper-body guided workouts I can do with just handles and a bench"* → searches Tonal's guided library with equipment filtering
 
 **Workout Management:**
-- *"Show me my custom workouts"* → Lists all your created workouts
-- *"Create a push/pull workout with warmup and cooldown"* → Builds a structured workout
-- *"Show me details for 'Upper Body Blast'"* → View full workout structure with all sets
-- *"Edit 'Upper Body Blast' and make its last set a drop set"* → Fetches the editable structure, then replaces the workout's full set list
-- *"Delete my workout called 'Old Routine'"* → Removes a specific custom workout
+- *"Show me my custom workouts"* → lists custom workouts with IDs
+- *"Create a push/pull workout with warmup and cooldown"* → builds a structured custom workout
+- *"Show me details for 'Upper Body Blast'"* → inspects full block and set structure
+- *"Edit 'Upper Body Blast' and make its last set a drop set"* → loads editable structure and replaces the set list
+- *"Delete my workout called 'Old Routine'"* → previews the target workout, then deletes only on explicit confirmation
 
 ## Development
 
@@ -192,28 +185,28 @@ npm install
 # Build TypeScript
 npm run build
 
-# Type checking
+# Type checking (src and tests)
 npm run typecheck
+
+# Run tests
+npm test
 
 # Development mode (watch)
 npm run dev
 ```
 
-### Adding New Tools
+### Adding a Tool
 
-Thanks to the registry pattern, adding new tools is straightforward:
+1. Implement the tool handler in `src/tools/` (e.g., `src/tools/analytics.ts`).
+2. Register the tool definition, input schema, and MCP annotations in `src/tools/registry.ts` (the single source of truth discovered by the server).
+3. Add the tool to the table and tool count in this `README.md`.
+4. Add tests in `tests/` and run `npm run typecheck && npm test && npm run build`.
 
-1. Create your tool function in the appropriate file (e.g., `src/tools/analytics.ts`)
-2. Add the tool definition to `src/tools/registry.ts`
-3. The server automatically discovers and registers new tools
+`tests/registry-schemas.test.ts` verifies that the `README.md` tool table and stated tool count stay in sync with `src/tools/registry.ts`. Note that `npm test` runs via `tsx`, which strips types without checking them; run `npm run typecheck` to typecheck both `src/` and `tests/` (`tsconfig.test.json`).
 
 ## Protocol
 
-This server uses the Model Context Protocol (MCP) over stdio (default) or Streamable HTTP (`MCP_TRANSPORT=http`). It's compatible with:
-
-- ✅ Claude Desktop
-- ✅ Claude Code
-- ✅ Other MCP-compatible LLM tools
+Implements the Model Context Protocol (MCP) over stdio (default) or Streamable HTTP (`MCP_TRANSPORT=http`), compatible with Claude Desktop, Claude Code, and other MCP clients.
 
 ## Security
 
@@ -232,45 +225,7 @@ ISC
 
 ## Contributing
 
-Contributions welcome! This server is designed to be easily extensible. Please feel free to:
-
-- Add new tools for additional Tonal data
-- Improve error handling and validation
-- Enhance documentation and examples
-
-### Adding a tool
-
-A tool name lives in six places and **nothing in the build validates any of them.**
-`src/tools/registry.ts` is the only source of truth; the rest are hand-maintained and drift
-silently. They split into two layers that fail differently:
-
-*Can the tool be called at all?*
-
-1. `src/tools/registry.ts` — the definition.
-2. `hermes-tonal/config/mcp_servers.tonal.yaml` — read-only profile allowlist (raw names, no
-   `mcp__tonal__` prefix). Read-only tools only.
-3. `hermes-tonal/config/mcp_servers.tonal.full.yaml` — full profile allowlist, every tool.
-
-Miss these and Hermes never exposes the tool, however good the server is.
-
-*Does the agent know when and how to use it?*
-
-4. This README's tool table, plus any stated tool count.
-5. `hermes-tonal/skills/health/tonal/SKILL.md` — the `mcp__tonal__*` inventory, the read-only
-   count, **and** the relevant `## Read workflows` entry. Inventory membership alone is not
-   enough.
-6. `hermes-tonal/skills/health/tonal/references/*.md` — the runbook that actually drives
-   behavior. A "when to use" line pointing at a workflow no runbook describes is worse than
-   silence, because it implies a procedure that does not exist.
-
-Verify mechanically rather than by eye: load the built `dist/tools/registry.js` and check each
-inventory in both directions — nothing missing, and no name that is not registered. When
-checking `SKILL.md` for guidance coverage, strip the bare inventory list first so roster
-membership does not count as coverage.
-
-Note also that `npm run typecheck` covers `tests/` via `tsconfig.test.json`, while `npm test`
-does not typecheck at all — `tsx` strips types without checking them. A test fixture that
-omits an optional field is only a type-honesty guard if `npm run typecheck` runs.
+Pull requests for new Tonal tools, tighter validation, or documentation improvements are welcome. See [Adding a Tool](#adding-a-tool) for the checklist and verification commands.
 
 ## Contact
 

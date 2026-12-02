@@ -6,7 +6,8 @@ test('workout schemas keep block tolerance symmetric and document 1-based output
   const schemas = ['create_workout', 'update_workout'].map((toolName) => {
     const tool = toolsRegistry.get(toolName);
     assert.ok(tool, `${toolName} must be registered`);
-    const properties = tool.inputSchema.properties.exercises.items.properties;
+    const properties = tool.inputSchema.properties.exercises.items?.properties;
+    assert.ok(properties, `${toolName} exercises schema must define properties`);
 
     return {
       toolName,

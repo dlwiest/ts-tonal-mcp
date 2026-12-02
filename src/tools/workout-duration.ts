@@ -20,7 +20,7 @@ export async function estimateWorkoutDuration(
 
     const minutes = Math.round(estimate.duration / 60);
 
-    let report = `# ⏱️ Estimated Workout Duration\n\n`;
+    let report = `# Estimated Workout Duration\n\n`;
     report += `**${minutes} minute${minutes === 1 ? '' : 's'}** (${estimate.duration}s across ${sets.length} set${sets.length === 1 ? '' : 's'})\n\n`;
     report += `## Exercises (${exercises.length} total)\n\n`;
     report += formatExerciseSummaryLines(exercises);

@@ -46,7 +46,7 @@ export function handleToolError(error: unknown, toolName: string): MCPResponse {
     content: [
       {
         type: 'text',
-        text: `❌ **Error in ${toolName}** (${errorCode})\n\n${errorMessage}`,
+        text: `**Error in ${toolName}** (${errorCode})\n\n${errorMessage}`,
       },
     ],
     isError: true,

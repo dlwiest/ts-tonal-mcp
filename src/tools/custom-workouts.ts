@@ -89,14 +89,14 @@ export async function resolveCustomWorkout(
     if (!workout) {
       return {
         response: errorResponse(
-          `❌ No custom workout found with workoutId "${workoutId}".\n\nUse the list_custom_workouts tool to see available workouts and their IDs.`
+          `No custom workout found with workoutId "${workoutId}".\n\nUse the list_custom_workouts tool to see available workouts and their IDs.`
         ),
       };
     }
     if (workoutName !== undefined && normalizeTitle(workout.title) !== normalizeTitle(workoutName)) {
       return {
         response: errorResponse(
-          `❌ workoutId "${workoutId}" is "${workout.title}", not "${workoutName}". Pass only one of them, or make them match.`
+          `workoutId "${workoutId}" is "${workout.title}", not "${workoutName}". Pass only one of them, or make them match.`
         ),
       };
     }
@@ -107,14 +107,14 @@ export async function resolveCustomWorkout(
   if (matchingWorkouts.length === 0) {
     return {
       response: errorResponse(
-        `❌ No custom workout found with name "${workoutName}".\n\nUse the list_custom_workouts tool to see available workouts.`
+        `No custom workout found with name "${workoutName}".\n\nUse the list_custom_workouts tool to see available workouts.`
       ),
     };
   }
   if (matchingWorkouts.length > 1) {
     return {
       response: errorResponse(
-        `❌ Multiple workouts found with name "${workoutName}":\n${describeWorkouts(matchingWorkouts)}\n\nPass workoutId to choose one.`
+        `Multiple workouts found with name "${workoutName}":\n${describeWorkouts(matchingWorkouts)}\n\nPass workoutId to choose one.`
       ),
     };
   }
@@ -146,13 +146,13 @@ export async function listCustomWorkouts(client: TonalClient): Promise<MCPRespon
     const customWorkouts = await client.getUserWorkouts(0, WORKOUT_PAGE_SIZE);
     const hitListingLimit = customWorkouts.length === WORKOUT_PAGE_SIZE;
 
-    let report = `# 🏗️ Your Custom Workouts\n\n`;
+    let report = `# Custom Workouts\n\n`;
     report += hitListingLimit
       ? `Found at least ${customWorkouts.length} custom workouts (showing ${customWorkouts.length}; additional workouts may exist)\n\n`
       : `Found ${customWorkouts.length} custom workouts\n\n`;
 
     if (customWorkouts.length === 0) {
-      report += `No custom workouts found. Create your own workouts on the Tonal!\n`;
+      report += `No custom workouts found.\n`;
       return {
         content: [{ type: 'text' as const, text: report }],
       };
@@ -180,7 +180,7 @@ export async function listCustomWorkouts(client: TonalClient): Promise<MCPRespon
       report += `\n`;
     });
 
-    report += `\n💡 **Tip**: Pass a workout's exact title as workoutName to view, edit, or delete it, or its workoutId when two workouts share a title. Set counts are in get_custom_workout_details.\n`;
+    report += `\nPass a workout's exact title as workoutName to view, edit, or delete it, or its workoutId when two workouts share a title. Set counts are in get_custom_workout_details.\n`;
 
     return {
       content: [{ type: 'text' as const, text: report }],
@@ -219,7 +219,7 @@ export async function deleteCustomWorkout(
       return {
         content: [{
           type: 'text' as const,
-          text: `✅ Successfully deleted workout: **${workoutToDelete.title}**\n\nID: \`${workoutToDelete.id}\``,
+          text: `Deleted workout: **${workoutToDelete.title}**\n\nID: \`${workoutToDelete.id}\``,
         }],
       };
     } catch (error) {
@@ -252,7 +252,7 @@ export async function getCustomWorkoutDetails(
     ]);
     const movementMap = new Map(movements.map(m => [m.id, m.name]));
 
-    let report = `# 📋 ${detailedWorkout.title}\n\n`;
+    let report = `# ${detailedWorkout.title}\n\n`;
 
     // Basic info
     report += `## Overview\n`;
@@ -358,14 +358,13 @@ export async function createWorkout(
       createdSource: 'WorkoutBuilder',
     });
 
-    let report = `# ✅ Workout Created Successfully\n\n`;
+    let report = `# Workout Created\n\n`;
     report += `**${workout.title}**\n\n`;
     report += `**Workout ID:** ${workout.id}\n`;
     report += `**Estimated Duration:** ${Math.round(workout.duration / 60)} minutes\n\n`;
     report += `## Exercises (${exercises.length} total)\n\n`;
     report += formatExerciseSummaryLines(exercises);
     report += formatPoundConversions(conversions);
-    report += `\n_Your workout has been saved and is ready to use on your Tonal!_\n`;
 
     return {
       content: [{ type: 'text' as const, text: report }],

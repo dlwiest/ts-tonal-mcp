@@ -12,11 +12,3 @@ export const MUSCLE_READINESS = {
   GOOD: 60,
   NEEDS_RECOVERY: 60,
 } as const;
-
-// Workout frequency analysis thresholds
-export const WORKOUT_FREQUENCY = {
-  EXCEPTIONAL: 80,
-  GREAT: 60,
-  GOOD: 40,
-  BUILDING: 20,
-} as const;

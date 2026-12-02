@@ -50,14 +50,14 @@ export async function getMuscleReadiness(client: TonalClient): Promise<MCPRespon
     const needsRecovery = Object.entries(knownMuscles)
       .filter(([_, percentage]) => percentage < MUSCLE_READINESS.NEEDS_RECOVERY);
 
-    const statusIcon = (percentage: number) =>
+    const statusLabel = (percentage: number) =>
       percentage >= MUSCLE_READINESS.EXCELLENT
-        ? '🟢'
+        ? 'ready'
         : percentage >= MUSCLE_READINESS.GOOD
-          ? '🟡'
-          : '🔴';
+          ? 'moderate'
+          : 'recovering';
 
-    let report = `# 🎯 Muscle Readiness Report\n\n`;
+    let report = `# Muscle Readiness\n\n`;
     report += `**Overall Readiness: ${overallAvg}%**\n\n`;
 
     report += `## Regional Breakdown\n`;
@@ -68,29 +68,28 @@ export async function getMuscleReadiness(client: TonalClient): Promise<MCPRespon
     report += `## Detailed Readiness\n`;
     report += `### Upper Body\n`;
     Object.entries(upperBody).forEach(([muscle, percentage]) => {
-      report += `- ${muscle}: ${percentage}% ${statusIcon(percentage)}\n`;
+      report += `- ${muscle}: ${percentage}% (${statusLabel(percentage)})\n`;
     });
 
     report += `\n### Core\n`;
     Object.entries(core).forEach(([muscle, percentage]) => {
-      report += `- ${muscle}: ${percentage}% ${statusIcon(percentage)}\n`;
+      report += `- ${muscle}: ${percentage}% (${statusLabel(percentage)})\n`;
     });
 
     report += `\n### Lower Body\n`;
     Object.entries(lowerBody).forEach(([muscle, percentage]) => {
-      report += `- ${muscle}: ${percentage}% ${statusIcon(percentage)}\n`;
+      report += `- ${muscle}: ${percentage}% (${statusLabel(percentage)})\n`;
     });
 
     if (needsRecovery.length > 0) {
-      report += `\n## ⚠️ Recovery Needed\n`;
-      report += `These muscle groups are below ${MUSCLE_READINESS.NEEDS_RECOVERY}% readiness:\n`;
+      report += `\n## Recovery Needed\n`;
+      report += `Muscle groups below ${MUSCLE_READINESS.NEEDS_RECOVERY}% readiness:\n`;
       needsRecovery.forEach(([muscle, percentage]) => {
         report += `- ${muscle}: ${percentage}%\n`;
       });
-      report += `\nConsider focusing on other muscle groups or taking a rest day.\n`;
     } else {
-      report += `\n## ✅ All Systems Go!\n`;
-      report += `All muscle groups are above ${MUSCLE_READINESS.NEEDS_RECOVERY}% readiness. You're good for a full workout!\n`;
+      report += `\n## Recovery Status\n`;
+      report += `All muscle groups are at or above ${MUSCLE_READINESS.NEEDS_RECOVERY}% readiness.\n`;
     }
 
     return {

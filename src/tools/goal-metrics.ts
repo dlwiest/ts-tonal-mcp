@@ -185,7 +185,7 @@ export async function getGoalMetrics(
         content: [
           {
             type: 'text' as const,
-            text: `# 🎯 Goal Metrics\n\nTonal returned no goal metrics for this account.`,
+            text: `# Goal Metrics\n\nTonal returned no goal metrics for this account.`,
           },
         ],
       };
@@ -197,7 +197,7 @@ export async function getGoalMetrics(
         content: [
           {
             type: 'text' as const,
-            text: `# 🎯 Goal Metrics\n\nNo goal metric name matched ${JSON.stringify(needle)}.\n\nAvailable: ${available}`,
+            text: `# Goal Metrics\n\nNo goal metric name matched ${JSON.stringify(needle)}.\n\nAvailable: ${available}`,
           },
         ],
       };
@@ -223,7 +223,7 @@ export async function getGoalMetrics(
       client.getMetricScores(startWeek),
     ]);
 
-    let report = `# 🎯 Goal Metrics\n\n`;
+    let report = `# Goal Metrics\n\n`;
     if (needle) {
       report += `_Filtered to names matching ${JSON.stringify(needle)} (${selected.length} of ${goalMetrics.length})._\n\n`;
     }

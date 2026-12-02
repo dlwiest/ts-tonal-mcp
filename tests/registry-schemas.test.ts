@@ -37,6 +37,7 @@ test('create_workout, update_workout, and estimate_workout_duration accept the s
   });
 
   const [first, ...rest] = schemas;
+  assert.ok(first?.properties, 'exercise item schema must define properties');
   for (const [index, schema] of rest.entries()) {
     assert.deepEqual(schema, first, `${names[index + 1]} must accept the same exercise shape`);
   }
@@ -59,7 +60,8 @@ test('all exercise schemas accept boolean training modes', () => {
   for (const name of ['create_workout', 'update_workout', 'estimate_workout_duration']) {
     const tool = toolsRegistry.get(name);
     assert.ok(tool);
-    const properties = tool.inputSchema.properties.exercises.items.properties.setDetails.items.properties;
+    const properties = tool.inputSchema.properties.exercises.items?.properties?.setDetails.items?.properties;
+    assert.ok(properties, `${name} setDetails schema must define properties`);
     for (const mode of ['spotter', 'eccentric', 'chains', 'flex', 'burnout']) {
       assert.equal(properties[mode]?.type, 'boolean', `${name} must accept ${mode}`);
     }

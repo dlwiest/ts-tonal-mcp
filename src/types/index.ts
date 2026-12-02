@@ -17,12 +17,27 @@ export type {
 export type MCPResponse = CallToolResult;
 
 // MCP-specific types
+export interface JsonSchemaProperty {
+  type: string;
+  description?: string;
+  default?: unknown;
+  minimum?: number;
+  maximum?: number;
+  exclusiveMinimum?: number;
+  minItems?: number;
+  maxItems?: number;
+  items?: JsonSchemaProperty;
+  properties?: Record<string, JsonSchemaProperty>;
+  required?: string[];
+  anyOf?: Array<Record<string, unknown>>;
+}
+
 export interface MCPToolDefinition {
   name: string;
   description: string;
   inputSchema: {
     type: 'object';
-    properties: Record<string, any>;
+    properties: Record<string, JsonSchemaProperty>;
     required: string[];
   };
   annotations?: ToolAnnotations;

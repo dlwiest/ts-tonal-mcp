@@ -17,10 +17,10 @@ export async function getRecentWorkouts(
       .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
       .slice(0, limit);
 
-    let report = `# 🏋️ Recent Workouts\n\n`;
+    let report = `# Recent Workouts\n\n`;
 
     if (recentActivities.length === 0) {
-      report += `No recent workouts found. Time to get moving! 💪\n`;
+      report += `No recent workouts found.\n`;
       return {
         content: [{ type: 'text' as const, text: report }],
       };
